@@ -1,31 +1,30 @@
 # Book&Go — Event Registration with QR Check-in
 
-A full-stack **Event Registration & QR Check-in** web application built for the Intern Activity, targeting **Level 3 · Advanced**.
+A full-stack **Event Registration & QR Check-in** web application built for the Intern Activity.
 
-Attendees browse free upcoming Cebu events without creating an account, register or join the waitlist, receive a mobile-friendly HMAC-signed QR ticket pass, and can look up or cancel their registration anytime. Organizers and door staff sign in to the **Book&Go Admin Console** to manage events, inspect registrations, promote waitlists, export formatted Excel/CSV reports, review the audit log, and scan QR codes at the door using a live camera or manual/USB input.
+Attendees browse free upcoming Cebu events without creating an account, register or join the waitlist, receive a mobile-friendly HMAC-signed QR ticket pass, and look up or cancel their registration anytime. Organizers and door staff sign in to the **Book&Go Admin Console** to manage events, inspect registrations, promote waitlists, export formatted Excel/CSV spreadsheets, review the audit log, and scan QR codes at the door with a live camera or manual/USB input.
 
 ---
 
-## Target Level Reached
+## Level Reached
 
-- **Level 1 · Core** — Complete
-- **Level 2 · Intermediate** — Complete
-- **Level 3 · Advanced** — Complete (all 6 advanced features implemented: Camera QR scanning, Last-spot & concurrent check-in race-condition locking, Secure HMAC-signed QR codes + rate limiting, Confirmation & waitlist-promotion email delivery, Organizer vs. Door Staff roles + Audit Log, and HTTPS/Vercel deployment-ready setup)
+**Level 3 · Advanced** (All Level 1, Level 2, and all 6 Level 3 features completed)
 
-> **Live Deployed Link (Level 3 #17):** https://event-management-two-rust.vercel.app/
+- **Live Deployed URL (HTTPS):** https://event-management-two-rust.vercel.app/
+- **Repository:** `https://github.com/Coniebl/EventManagement`
 
 ---
 
 ## Tech Stack
 
-- **Framework**: Next.js 16 (App Router, Route Handlers, Proxy) · React 19 · TypeScript
-- **Styling**: Tailwind CSS v4 with Light & Dark Mode toggle (ocean blue `#168bd0`, cyan `#20c9db`, aqua `#42c8c2`, dark `#0b1218` / light `#f5f8fa` surfaces)
-- **Database**: Supabase (PostgreSQL with Row Level Security + `SECURITY DEFINER` transactional PL/pgSQL RPC functions)
-- **Authentication & Security**: `bcryptjs` password hashing (10 rounds), HMAC-SHA256 signed HTTP-only session cookies, HMAC-SHA256 signed ticket codes, sliding-window API rate limiting
-- **QR Generation & Scanning**: `qrcode` (QR PNG generation) · `jsqr` + `navigator.mediaDevices.getUserMedia` (live camera scanning)
-- **Spreadsheet Export**: `exceljs` (styled `.xlsx` with title row, event date detail, colored column headers, equal widths; plain `.csv` also supported via `?format=csv`)
-- **Email Delivery (Level 3)**: Resend API or SMTP (`nodemailer` — compatible with Mailtrap / Ethereal sandbox)
-- **Time Zone**: Cebu Local Time (`Asia/Manila`, UTC+8) formatted in 12-hour AM/PM
+- **Framework:** Next.js 16 (App Router, Route Handlers, Proxy), React 19, TypeScript
+- **Styling:** Tailwind CSS v4 with Light & Dark Mode toggle
+- **Database:** Supabase (PostgreSQL with Row Level Security + `SECURITY DEFINER` transactional RPC functions)
+- **Authentication & Security:** `bcryptjs` password hashing (10 rounds), HMAC-SHA256 signed HTTP-only session cookies, HMAC-SHA256 signed ticket codes, sliding-window API rate limiting
+- **QR Code Generation & Scanning:** `qrcode` (QR generation), native `BarcodeDetector` + downscaled `jsqr` with `getUserMedia` (fast live camera scanning)
+- **Spreadsheet Export:** `exceljs` (styled `.xlsx` export; plain `.csv` also available via `?format=csv`)
+- **Email Sandbox:** Mailtrap SMTP via `nodemailer` (also supports Resend API and Ethereal sandbox)
+- **Time Zone:** Cebu Local Time (`Asia/Manila`, UTC+8) in 12-hour AM/PM format
 
 ---
 
@@ -35,24 +34,24 @@ Seeded via `supabase/seed.sql` (passwords stored as `bcryptjs` hashes, never pla
 
 | Role | Username | Password | Permissions |
 | --- | --- | --- | --- |
-| **Organizer** | `organizer` | `Organizer123!` | Full admin access: create, edit, publish, close, and delete closed events; view/search/cancel attendees; promote waitlist; check in & undo check-in; export spreadsheets; view audit log |
-| **Door Staff** | `doorstaff` | `DoorStaff123!` | QR check-in scanner (camera + manual/USB), undo check-in, read-only dashboard/events/attendee list/audit log, export spreadsheets (blocked with `403 Forbidden` from creating/editing/deleting events, cancelling registrations, or promoting waitlists) |
+| **Organizer** | `organizer` | `Organizer123!` | Full admin access: create, edit, publish, close, and delete closed events; view/search/cancel attendees; promote waitlist; check in & undo check-in; export Excel/CSV; view audit log |
+| **Door Staff** | `doorstaff` | `DoorStaff123!` | QR check-in scanner (camera + manual/USB), undo check-in, read-only dashboard/events/attendees/audit log, export Excel/CSV (blocked with `403 Forbidden` from creating/editing/deleting events, cancelling registrations, or promoting waitlists) |
 
 ---
 
-## Setup & Run Instructions
+## Setup & Run Commands
 
-### 1. Clone & Install Dependencies
+### 1. Clone and Install
 
 ```bash
-git clone <your-repo-url>
-cd event-management
+git clone https://github.com/Coniebl/EventManagement.git
+cd EventManagement
 npm install
 ```
 
 ### 2. Configure Environment Variables
 
-Copy `.env.example` to `.env.local` and fill in your credentials (never commit `.env.local`):
+Copy `.env.example` to `.env.local` and fill in your Supabase, signing secret, and Mailtrap sandbox values (never commit `.env.local`):
 
 ```bash
 cp .env.example .env.local
@@ -65,40 +64,51 @@ SESSION_SECRET=replace-with-long-random-session-secret
 QR_HMAC_SECRET=replace-with-long-random-qr-hmac-secret
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 
-# Optional Email Sandbox (Level 3 #15)
-# Option A: Resend
-RESEND_API_KEY=
-EMAIL_FROM=Book&Go Cebu <onboarding@resend.dev>
-
-# Option B: SMTP (Mailtrap / Ethereal)
-SMTP_HOST=
-SMTP_PORT=2525
-SMTP_USER=
-SMTP_PASS=
+# Mailtrap Sandbox SMTP (Level 3 Email Confirmation)
+EMAIL_FROM=Book&Go Cebu <noreply@bookandgo.local>
+SMTP_HOST=sandbox.smtp.mailtrap.io
+SMTP_PORT=587
+SMTP_USER=your_mailtrap_user
+SMTP_PASS=your_mailtrap_pass
 ```
 
-### 3. Load Database Schema & Seed Data
-
-Open your **Supabase Dashboard → SQL Editor** and run both files in order:
-
-1. [`supabase/schema.sql`](./supabase/schema.sql) — Creates tables (`events`, `registrations`, `staff_users`, `audit_logs`), partial unique index, RLS policies, and atomic RPC functions.
-2. [`supabase/seed.sql`](./supabase/seed.sql) — Seeds:
-   - Both demo staff accounts (`organizer` and `doorstaff`)
-   - **Cebu Dev Meetup 2026** (`Ayala Center Cebu, Function Room 2`, capacity `30`, scheduled today in Cebu time, 6 active registrations)
-   - **Cebu Cloud & AI Workshop 2026** (capacity `3`, **FULL** with 3 confirmed + 1 waitlisted, scheduled today in Cebu time)
-   - **Next.js & Supabase Clinic** (upcoming next week, capacity `25`)
-   - **Cebu Tech Kickoff 2026** (past event, auto-closed)
-   - **Cebu Design Systems Night (Draft)** (draft event, hidden from attendees)
-
-### 4. Run Locally
+### 3. Run Locally
 
 ```bash
 npm run dev
 ```
 
+Other available scripts:
+
+```bash
+npm run lint     # ESLint check
+npm run build    # Production build
+npm run start    # Start production server
+```
+
 Open [http://localhost:3000](http://localhost:3000):
 - **Attendee Portal (No sign-in required):** `/` (Events), `/events/[id]` (Event details & Registration), `/ticket` (Find My Ticket & Self-Cancel)
 - **Staff Admin Portal (Sign-in required):** `/staff/login` → `/staff` (Dashboard), `/staff/events`, `/staff/attendees`, `/staff/checkin`, `/staff/audit`
+
+---
+
+## How to Load Seed Data
+
+1. Open your **Supabase Dashboard → SQL Editor**.
+2. Run [`supabase/schema.sql`](./supabase/schema.sql) first to create all tables, indexes, Row Level Security policies, and transactional RPC functions.
+3. Run [`supabase/seed.sql`](./supabase/seed.sql) second to seed:
+   - Both demo staff accounts (`organizer` and `doorstaff`)
+   - **Cebu Dev Meetup 2026** (`Ayala Center Cebu, Function Room 2`, capacity `30`, today in Cebu time, 6 pre-registered attendees)
+   - **Cebu Cloud & AI Workshop 2026** (`IT Park, Skyrise 4B, Cebu City`, capacity `3`, **FULL** with 3 confirmed + 1 waitlisted, today in Cebu time)
+   - **Next.js & Supabase Clinic** (upcoming event, capacity `25`)
+   - **Cebu Tech Kickoff 2026** (past event, auto-closed)
+   - **Cebu Design Systems Night (Draft)** (draft event, hidden from attendees)
+
+To wipe test data while keeping staff logins intact:
+
+```sql
+truncate table public.registrations, public.events, public.audit_logs restart identity cascade;
+```
 
 ---
 
@@ -111,107 +121,96 @@ Open [http://localhost:3000](http://localhost:3000):
 | `staff_users` | `id`, `name`, `username` (unique), `password_hash`, `role` (`organizer`/`door_staff`), `created_at` |
 | `audit_logs` | `id`, `staff_user_id`, `staff_name`, `action`, `target_id`, `details` (`jsonb`), `created_at` |
 
-### Key Database Constraints & Integrity Rules
-- `events_ends_after_starts`: `CHECK (ends_at > starts_at)` and `CHECK (capacity >= 1)`.
-- `registrations_one_active_email_per_event`: Partial unique index on `(event_id, lower(email)) WHERE status <> 'cancelled'` so one email can hold only one active spot per event while cancelled registrations do not block re-registering.
-- Capacity counts `confirmed` + `checked_in` only (`waitlisted` and `cancelled` do not consume capacity).
-
----
-
-## Race-Condition & Security Approach (Level 3 #13 & #14)
-
-### Last-Spot & Concurrent Check-in Locking
-- **Registration (`rpc_register_attendee`)**: Locks the target event row using `SELECT ... FROM events WHERE id = p_event_id FOR UPDATE` inside a single PostgreSQL transaction. If two attendees submit for the final seat at the exact same moment, the second request waits on the row lock, sees `active_count >= capacity`, and is cleanly placed on the waitlist instead of overbooking.
-- **Check-in (`rpc_checkin_ticket`)**: Locks the registration row using `SELECT ... FROM registrations ... FOR UPDATE`. If two staff devices scan the same ticket simultaneously, only the first transitions `confirmed → checked_in`; the second reads `checked_in` and displays yellow **"Already checked in"** with the first check-in time.
-
-### Secure QR Content & Rate Limiting
-- **HMAC-Signed Ticket Codes**: Generated via `crypto.randomBytes` + `HMAC-SHA256` (`<PREFIX>-<8_RANDOM>-<4_HMAC>`, e.g., `CDM-7K3P9Q4M-C188`). Sequential or edited codes (such as `CDM-000001`) fail timing-safe HMAC verification immediately before hitting the database.
-- **Rate Limiting**: In-memory sliding-window rate limits protect `/api/tickets/lookup`, `/api/tickets/cancel`, `/api/staff/login`, and `/api/staff/checkin` (`429 Too Many Requests` with `Retry-After`).
-- **Server-Side Auth & RBAC**: `proxy.ts` redirects unauthenticated `/staff/*` requests to `/staff/login`, and every staff Server Component (`requireStaffPage`) and API Route Handler independently verifies the signed HTTP-only session cookie and staff role.
+### Rules, Race-Condition Locking & QR Security
+- **One active email per event:** Enforced by partial unique index `registrations_one_active_email_per_event` on `(event_id, lower(email)) WHERE status <> 'cancelled'`, allowing re-registration after cancellation.
+- **Last-spot race condition (`rpc_register_attendee`):** Locks the target event row with `SELECT ... FROM events WHERE id = p_event_id FOR UPDATE` inside a PostgreSQL transaction so concurrent requests for the final seat serialize cleanly — only one gets `confirmed` and the other goes to `waitlisted`.
+- **Concurrent check-in race condition (`rpc_checkin_ticket`):** Locks the registration row with `SELECT ... FROM registrations ... FOR UPDATE` so two simultaneous scans never both succeed; the second immediately returns yellow **"Already checked in"** with the first check-in time.
+- **HMAC-signed QR codes & rate limiting:** Ticket codes use `crypto.randomBytes` + `HMAC-SHA256` (`PREFIX-8RANDOM-4HMAC`). Sequential or tampered codes fail signature verification before querying the database. Sliding-window rate limiting protects lookup, cancel, login, and check-in endpoints.
 
 ---
 
 ## Completed Features
 
 ### Level 1 · Core
-- Public upcoming events list with Cebu local time (12-hour AM/PM), venue, and live spots left (`X of Y spots left`).
-- Event details page with description, disabled Register button when full, and registration form validating required fields, email format, and 11-digit Philippine mobile (`09XXXXXXXXX`) with per-field errors.
-- Duplicate active email blocking and server-side capacity verification.
-- Mobile-friendly (and desktop side-by-side) QR ticket pass + secure ticket lookup (`ticket code + email/mobile`) returning `"Ticket not found"` with zero details on mismatch.
-- Hashed-password staff sign-in with server-enforced route protection.
-- Door check-in screen with color + icon + text feedback (Green **Checked in**, Yellow **Already checked in + time**, Red **Invalid ticket**).
-- Attendee list with `registered / capacity` and `checked in / registered` totals and search by name, email, or ticket code.
+- Upcoming events list with Cebu local time (12-hour AM/PM), venue, live spots left (`X of Y spots left`), and automatic hiding of ended events.
+- Event details page with description, disabled `Register` button when full, and registration form with separate First Name / Last Name, email, and 11-digit Philippine mobile (`09XXXXXXXXX`) validation + inline field errors.
+- Duplicate active email blocking and atomic server-side capacity checks.
+- Mobile-first / desktop side-by-side QR ticket pass, save-code reminder before exiting, automatic clearing of ticket state on navigation away, and secure ticket lookup (`ticket code + email/mobile`) showing `"Ticket not found"` with zero details on mismatch.
+- Staff sign-in with `bcryptjs` hashed passwords and server-side route protection (`proxy.ts` + `requireStaffPage` + API route guards).
+- Door check-in screen with color + icon + text results (Green **Checked in**, Yellow **Already checked in + time**, Red **Invalid ticket**).
+- Attendee list with `registered / capacity` and `checked in / registered` totals, search by name/code/email, status filter, status sorting, and 10-row pagination.
 
 ### Level 2 · Intermediate
-- Full event management (Create, Edit, Draft, Published, Closed, plus Organizer-only Delete for Closed events) with server-enforced time and capacity validation (cannot lower capacity below active registrations).
-- Automatic closing of past events and automatic reopening when an organizer extends the event end time.
-- Full-event waitlist with position display (`#N on the waitlist`), non-working QR notice on scan (`"On waitlist — not confirmed"`), and one-click **Promote #1**.
-- Attendee self-cancellation from `/ticket` and Organizer cancellation from the Attendee Directory (blocked if already checked in; frees 1 spot; scans as `"Cancelled"`).
+- Event management (Create, Edit, Draft, Published, Closed, plus Organizer-only Delete for Closed events) with custom themed calendar & 12-hour time pickers, validation (`ends_at > starts_at`, `capacity >= 1`, cannot lower capacity below active registrations), auto-closing of past events, and auto-reopening when extended.
+- Full-event waitlist with live position (`#N on the waitlist`), `"On waitlist — not confirmed"` scan status, and Organizer **Promote #1**.
+- Attendee self-cancellation from `/ticket` and Organizer cancellation (with confirmation modal); blocked if already checked in; frees 1 spot and scans as `"Cancelled"`.
 - Staff Dashboard with per-event capacity, confirmed, checked in, waitlisted, cancelled, no-shows (shown after event starts), inline status filter, and 10-row pagination.
-- Live door check-in counter + Undo check-in (records who undid it and when).
-- Styled Excel (`.xlsx`) export (`<EventName>-attendees.xlsx` with uppercase title, event date details, ocean-blue header row, and equal column widths) plus plain CSV export (`?format=csv`).
+- Live door check-in counter and Undo check-in (records who undid it and when).
+- Styled Excel (`.xlsx`) attendee export (`<EventName>-attendees.xlsx` with uppercase bold title, event date/venue/export details, ocean-blue headers, equal column widths) plus plain `.csv` export (`?format=csv`).
 
 ### Level 3 · Advanced
-- Live camera QR scanner (`jsQR` + `getUserMedia`) with ~2-second result pause and automatic reset + manual/USB fallback.
-- Database row-level locking (`SELECT ... FOR UPDATE`) preventing last-spot overbooking and duplicate concurrent check-ins.
-- Cryptographically random HMAC-SHA256 signed ticket codes + endpoint rate limiting.
-- Automated confirmation and waitlist-promotion emails with embedded QR image and ticket link (Resend or SMTP sandbox).
-- Organizer vs. Door Staff role-based access control + Audit Log with Cebu date calendar filter and 10-row pagination.
-- Light & Dark mode toggle and Vercel/HTTPS deployment configuration.
-
----
-
-## Deployment (Vercel + Supabase)
-
-1. Push this repository to GitHub.
-2. Import the repository on [Vercel](https://vercel.com).
-3. Add all environment variables from `.env.example` in **Vercel Project Settings → Environment Variables** (set `NEXT_PUBLIC_APP_URL` to your `https://*.vercel.app` URL).
-4. Deploy — Vercel provides HTTPS automatically, enabling mobile phone camera QR scanning.
+- Fast live camera QR scanner (native `BarcodeDetector` + downscaled center-cropped `jsQR` fallback) with 2-second result pause and automatic reset + manual/USB code fallback.
+- PostgreSQL `FOR UPDATE` row-level locking for last-spot registration and concurrent check-in.
+- HMAC-SHA256 signed QR ticket codes + endpoint rate limiting.
+- Registration and waitlist-promotion emails with embedded QR code image and online ticket link via Mailtrap Sandbox SMTP.
+- Organizer vs. Door Staff role-based access control (`403 Forbidden` enforced on server) + Audit Log with Cebu date calendar filter and 10-row pagination.
+- HTTPS deployment on Vercel + Light & Dark mode toggle.
 
 ---
 
 ## Known Limitations
 
-- Rate limiting uses an in-memory sliding window per server instance (ideal for single-node/demo deployments; for multi-region serverless scale, swap with Redis/Upstash).
-- Email delivery requires setting `RESEND_API_KEY` or `SMTP_*` (Mailtrap/Ethereal) in `.env.local` / Vercel env vars; when unconfigured, email previews are logged to the server console without blocking registration.
+1. **In-memory rate limiting:** `lib/rate-limit.ts` tracks request counts per server instance; on multi-instance serverless platforms, a production system would use a shared store such as Redis/Upstash.
+2. **Sandbox email delivery:** Outgoing emails are routed to a Mailtrap Sandbox inbox (per Level 3 #15) rather than real Gmail/Outlook addresses, since production delivery requires verifying a custom domain (SPF/DKIM/DMARC).
+3. **SQL-seeded staff accounts:** Demo staff accounts (`organizer` and `doorstaff`) are managed via SQL (`supabase/seed.sql`); there is no separate UI screen for creating or deleting staff users.
+4. **Camera scanning requires HTTPS and camera permission:** Mobile browsers block camera access on plain `http://` LAN IPs (works over HTTPS on Vercel; manual/USB code entry always works as a fallback).
+5. **Action-based / manual refresh across devices:** Door counters refresh immediately after each scan on the active device and via **Refresh** on the dashboard rather than pushing live WebSocket updates across multiple browsers simultaneously.
+6. **Free, single-day events only:** Payments and recurring/multi-day schedules are out of scope per the activity rules.
 
 ---
 
 ## Acceptance Checklist
 
-> Mark each item **Pass** after running your final end-to-end walkthrough (including email sandbox + deployed HTTPS phone test).
+### Level 1 · Core
 
-### Level 1
-- [x] Register for Cebu Dev Meetup 2026 on a phone-sized screen and see a ticket with a QR code.
-- [x] Scan the QR with any phone QR app: it shows the same ticket code.
-- [x] Refresh the browser, then find the ticket again with ticket code + email.
-- [x] A wrong ticket code or wrong email shows "Ticket not found" and no details.
-- [x] Register the same email twice for one event: the second attempt is blocked.
-- [x] Submit the form with a bad email and a 10-digit mobile number: both show errors.
-- [x] Open the seeded full event: it shows "Full" and the Register button is disabled.
-- [x] Open a staff page while signed out: you are sent to the sign-in page.
-- [x] Check in a valid ticket: green "Checked in" with the name.
-- [x] Check in the same ticket again: yellow "Already checked in" with the first time.
-- [x] Enter a made-up code, and a real code from a different event: both show "Invalid ticket".
-- [x] The attendee list shows correct registered and checked-in totals.
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Register for Cebu Dev Meetup 2026 on a phone-sized screen and see a ticket with a QR code. | Pass |
+| 2 | Scan the QR with any phone QR app: it shows the same ticket code. | Pass |
+| 3 | Refresh the browser, then find the ticket again with ticket code + email. | Pass |
+| 4 | A wrong ticket code or wrong email shows "Ticket not found" and no details. | Pass |
+| 5 | Register the same email twice for one event: the second attempt is blocked. | Pass |
+| 6 | Submit the form with a bad email and a 10-digit mobile number: both show errors. | Pass |
+| 7 | Open the seeded full event: it shows "Full" and the Register button is disabled. | Pass |
+| 8 | Open a staff page while signed out: you are sent to the sign-in page. | Pass |
+| 9 | Check in a valid ticket: green "Checked in" with the name. | Pass |
+| 10 | Check in the same ticket again: yellow "Already checked in" with the first time. | Pass |
+| 11 | Enter a made-up code, and a real code from a different event: both show "Invalid ticket". | Pass |
+| 12 | The attendee list shows correct registered and checked-in totals. | Pass |
 
-### Level 2
-- [x] Create a Draft event: attendees cannot see it. Publish it: it appears.
-- [x] Try to save an event whose end time is before its start time: blocked.
-- [x] Try to lower capacity below the number registered: blocked with a message.
-- [x] Fill an event, then join the waitlist and see your position.
-- [x] Scan a waitlisted ticket: "On waitlist — not confirmed".
-- [x] Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled".
-- [x] Promote the first waitlisted person: they now check in successfully.
-- [x] Try to cancel a checked-in registration: blocked.
-- [x] Undo a check-in: the ticket can be checked in again, and the undo is recorded.
-- [x] Dashboard counts match the attendee list. Export opens correctly in Excel.
+### Level 2 · Intermediate
 
-### Level 3
-- [x] Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan.
-- [x] Two browsers register for the last spot at the same moment: only one gets it.
-- [x] Two devices check in the same ticket at the same moment: only one says "Checked in".
-- [x] Guess a sequential or edited ticket code: never valid.
-- [ ] Registration and waitlist-promotion emails arrive in the sandbox inbox with the QR or ticket link *(configure `RESEND_API_KEY` or `SMTP_*` sandbox credentials to verify)*.
-- [x] Door staff cannot create or edit events; Organizer can.
-- [ ] The deployed link works on a phone over HTTPS, including the camera *(deploy to Vercel and paste your live URL above)*.
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Create a Draft event: attendees cannot see it. Publish it: it appears. | Pass |
+| 2 | Try to save an event whose end time is before its start time: blocked. | Pass |
+| 3 | Try to lower capacity below the number registered: blocked with a message. | Pass |
+| 4 | Fill an event, then join the waitlist and see your position. | Pass |
+| 5 | Scan a waitlisted ticket: "On waitlist — not confirmed". | Pass |
+| 6 | Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled". | Pass |
+| 7 | Promote the first waitlisted person: they now check in successfully. | Pass |
+| 8 | Try to cancel a checked-in registration: blocked. | Pass |
+| 9 | Undo a check-in: the ticket can be checked in again, and the undo is recorded. | Pass |
+| 10 | Dashboard counts match the attendee list. Export opens correctly in Excel. | Pass |
+
+### Level 3 · Advanced
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan. | Pass |
+| 2 | Two browsers register for the last spot at the same moment: only one gets it. | Pass |
+| 3 | Two devices check in the same ticket at the same moment: only one says "Checked in". | Pass |
+| 4 | Guess a sequential or edited ticket code: never valid. | Pass |
+| 5 | Registration and waitlist-promotion emails arrive in the sandbox inbox with the QR or ticket link. | Pass |
+| 6 | Door staff cannot create or edit events; Organizer can. | Pass |
+| 7 | The deployed link works on a phone over HTTPS, including the camera. | Pass |
