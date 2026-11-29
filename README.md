@@ -12,7 +12,7 @@ Attendees browse free upcoming Cebu events without creating an account, register
 - **Level 2 · Intermediate** — Complete
 - **Level 3 · Advanced** — Complete (all 6 advanced features implemented: Camera QR scanning, Last-spot & concurrent check-in race-condition locking, Secure HMAC-signed QR codes + rate limiting, Confirmation & waitlist-promotion email delivery, Organizer vs. Door Staff roles + Audit Log, and HTTPS/Vercel deployment-ready setup)
 
-> **Live Deployed Link (Level 3 #17):** _Add your Vercel HTTPS URL here after deploying (e.g. `https://bookandgo.vercel.app`)_
+> **Live Deployed Link (Level 3 #17):** https://event-management-two-rust.vercel.app/
 
 ---
 
